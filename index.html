@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Evaluación Avanzada</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Rajdhani:wght@500;700&family=Share+Tech+Mono&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #f0c040;
+    --deep: #05050a;
+    --success: #00ff88;
+    --danger: #ff4444;
+    --glass: rgba(255, 255, 255, 0.05);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Rajdhani', sans-serif; background: var(--deep); color: #fff; overflow-x: hidden; }
+
+  .screen { display: none; min-height: 100vh; width: 100%; padding: 20px; flex-direction: column; align-items: center; justify-content: center; }
+  .screen.active { display: flex; }
+
+  #home-screen { background: radial-gradient(circle at center, #1a1a2e 0%, #05050a 100%); }
+  .locked-state { opacity: 0.3; pointer-events: none; filter: grayscale(1); cursor: not-allowed; }
+
+  #courses-screen { background: linear-gradient(135deg, #0f172a 0%, #020617 100%); }
+  
+  .theme-hp { background: linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.9)), #5d4037 !important; }
+  .theme-hu { background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.9)), #263238 !important; }
+  .theme-ar { background: #002b36 !important; }
+  .theme-rm { background: #1a0033 !important; }
+
+  .card {
+    background: var(--glass);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,215,0,0.2);
+    border-radius: 20px;
+    padding: 30px;
+    width: 100%;
+    max-width: 1000px;
+    z-index: 1;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+  }
+
+  .home-title { font-family: 'Cinzel Decorative', cursive; color: var(--gold); margin-bottom: 20px; text-align: center; }
+
+  .courses-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; width: 100%; max-width: 800px; margin-bottom: 20px; }
+  .course-btn {
+    width: 100%; padding: 30px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.1);
+    cursor: pointer; font-family: 'Rajdhani'; font-weight: 700; color: #fff; transition: 0.3s;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  }
+  .course-btn:hover:not(:disabled) { transform: translateY(-5px); border-color: var(--gold); }
+  .btn-hp { background: #8d6e63; } .btn-hu { background: #546e7a; }
+  .btn-ar { background: #00897b; } .btn-rm { background: #7e57c2; }
+
+  .option-btn {
+    width: 100%; padding: 15px; background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 10px;
+    color: #e0e0e0; text-align: left; cursor: pointer; margin-bottom: 10px; font-size: 1.1rem;
+  }
+  .correct { background: rgba(0, 255, 136, 0.2) !important; border-color: var(--success) !important; color: var(--success); }
+  .wrong { background: rgba(255, 68, 68, 0.2) !important; border-color: var(--danger) !important; color: var(--danger); }
+
+  .btn-action {
+    width: 100%; padding: 15px; margin-top: 10px; background: var(--gold);
+    color: #000; border: none; border-radius: 10px; font-weight: 900;
+    text-transform: uppercase; cursor: pointer;
+  }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+  th { background: rgba(240, 192, 64, 0.2); color: var(--gold); padding: 12px; border: 1px solid rgba(255,255,255,0.1); }
+  td { padding: 10px; border: 1px solid rgba(255,255,255,0.1); text-align: center; }
+</style>
+</head>
+<body>
+
+<div id="home-screen" class="screen active">
+  <div class="card" style="max-width: 500px;">
+    <h1 class="home-title">ACADEMIA: INGRESO</h1>
+    <div id="login-form">
+      <input type="text" id="input-nombre" placeholder="Nombre y Apellido..." style="width:100%; padding:15px; border-radius:10px; border:none; margin-bottom:15px; font-weight:700;">
+      <button class="btn-action" id="btn-entrar" onclick="entrarAlPanel()">Ingresar al Sistema</button>
+    </div>
+    <button class="btn-action" style="background:#fff;" onclick="irLeaderboard(true)">🏆 Ver Ránking General</button>
+  </div>
+</div>
+
+<div id="courses-screen" class="screen">
+  <h2 class="home-title">CURSOS DISPONIBLES</h2>
+  <div class="courses-grid">
+    <button class="course-btn btn-hp" id="btn-hp" onclick="irAExamen('hp')">HISTORIA DEL PERÚ</button>
+    <button class="course-btn btn-hu" id="btn-hu" onclick="irAExamen('hu')">HISTORIA UNIVERSAL</button>
+    <button class="course-btn btn-ar" id="btn-ar" onclick="irAExamen('ar')">ARITMÉTICA</button>
+    <button class="course-btn btn-rm" id="btn-rm" onclick="irAExamen('rm')">R. MATEMÁTICO</button>
+  </div>
+  <div style="display:flex; gap:10px; width:100%; max-width:800px;">
+    <button class="btn-action" style="background:#555; color:white;" onclick="irLeaderboard(false)">📊 Mi Progreso Actual</button>
+    <button class="btn-action" style="background:var(--danger); color:white;" onclick="finalizarTodo()">Finalizar y Salir</button>
+  </div>
+</div>
+
+<div id="exam-screen" class="screen">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; margin-bottom:20px; color:var(--gold); font-weight:900; border-bottom: 1px solid rgba(255,215,0,0.3); padding-bottom:10px;">
+      <span id="label-curso"></span>
+      <span id="label-progreso"></span>
+    </div>
+    <h2 id="q-text" style="margin-bottom:25px; font-size: 1.3rem; line-height: 1.4;"></h2>
+    <div id="options-list"></div>
+    <div id="feedback-box" style="display:none; padding:15px; border-radius:10px; margin-top:15px; font-weight: bold; background: rgba(0,0,0,0.4); border-left: 5px solid var(--gold);"></div>
+    <button id="btn-siguiente" class="btn-action" style="display:none" onclick="cargarSiguiente()">Siguiente Pregunta →</button>
+  </div>
+</div>
+
+<div id="results-screen" class="screen">
+  <div class="card" style="text-align: center; max-width: 400px;">
+    <h2 class="home-title">RESULTADO</h2>
+    <h1 id="res-nota" style="font-size: 5rem; color:var(--gold);">00</h1>
+    <p>PUNTOS EN ESTE CURSO</p>
+    <button class="btn-action" onclick="switchScreen('courses-screen')">Volver al Panel</button>
+  </div>
+</div>
+
+<div id="leaderboard-screen" class="screen">
+  <div class="card" style="max-width: 950px;">
+    <h2 class="home-title" id="lb-title">RENDIMIENTO</h2>
+    <div id="lb-container" style="overflow-x: auto;"></div>
+    <button class="btn-action" style="background:var(--danger); color:white; margin-top:20px;" onclick="volverDeTabla()">Cerrar</button>
+  </div>
+</div>
+
+<script>
+const BANCO = {
+  hp: [
+    {
+      q: "1. ¿Cuál fue la función principal de la galería de las ofrendas en el Templo Temprano de Chavín de Huántar?",
+      opts: ["Servir de mausoleo exclusivo de la nobleza guerrera.", "Funcionar como zona de depósito ceremonial de finas cerámicas rotas intencionalmente.", "Ser el taller metalúrgico donde se forjó la Estela Raimondi.", "Servir de refugio militar contra invasiones de la costa.", "Funcionar como observatorio astronómico nocturno."],
+      ans: 1,
+      exp: "CORRECTO: La galería de las ofrendas contenía miles de fragmentos de vasijas exóticas rotas y quemadas en banquetes rituales. INCORRECTAS: No fue cementerio de guerreros (Chavín era teocrático), la Estela pertenece al Templo Tardío, no tenía fines de defensa militar ni canales de observación directa nocturna en esa sección subterránea."
+    },
+    {
+      q: "2. Las trepanaciones craneanas realizadas por la cultura Paracas (fase Cavernas) tenían un propósito fundamentalmente:",
+      opts: ["Cosmético para alargarse el cráneo por estética.", "Mágico-religioso e iniciático de la casta sacerdotal.", "Terapéutico para aliviar hematomas causados por proyectiles de guerra.", "Sancionador para prisioneros de guerra del valle de Ica.", "Preventivo contra epidemias de origen andino."],
+      ans: 2,
+      exp: "CORRECTO: Se realizaban para sanar fracturas y coágulos generados por golpes de porras y hondas. INCORRECTAS: La deformación (alargamiento) craneal sí era estética/estatus, pero la trepanación era quirúrgica. No era un rito de iniciación sacerdotal, ni un castigo a prisioneros, ni prevenía epidemias biológicas."
+    },
+    {
+      q: "3. La arquitectura Chimú destaca por el uso de adobes decorados en relieve. ¿Qué representaciones predominan en los muros de barro de la ciudadela de Chan Chan?",
+      opts: ["Felinos antropomorfos sosteniendo cabezas clavas.", "Seres mitológicos con colmillos de serpiente y garras de cóndor.", "Motivos marinos como peces, olas estilizadas y aves costeras.", "Guerreros decapitadores mochicas portando armas ceremoniales.", "Símbolos astronómicos de constelaciones andinas."],
+      ans: 2,
+      exp: "CORRECTO: Los chimúes divinizaron el mar (Ni) y plasmaron peces, redes de pescar, pelícanos y olas en sus frisos. INCORRECTAS: Los felinos corresponden a Chavín, los seres con colmillos a la influencia Chavín/Moche, los guerreros decapitadores son de herencia mochica temprana y no abundan en el barro chimú, y la astronomía no se plasmó de esa forma geométrica repetitiva."
+    },
+    {
+      q: "4. El Estado Wari es considerado por diversos arqueólogos como el primer imperio andino. Su principal mecanismo de control territorial y administrativo fue:",
+      opts: ["El establecimiento de enclaves agrícolas basados en el control vertical de pisos ecológicos.", "La construcción de una red vial y cabeceras de región planificadas.", "La imposición pacífica de la religión del Lanzón Monolítico.", "La unificación lingüística obligatoria del quechua chanka.", "La alianza dinástica mediante matrimonios con la élite de Tiahuanaco."],
+      ans: 1,
+      exp: "CORRECTO: Wari expandió centros urbanos organizados (como Pikillacta o Huaro) interconectados por un sistema de caminos que luego heredaron los Incas. INCORRECTAS: El control vertical es un concepto teorizado principalmente para comunidades locales/Tiahuanaco; Chavín difundió el Lanzón; la unificación idiomática obligatoria no está probada arqueológicamente para Wari; y las élites de Tiahuanaco mantuvieron su autonomía e independencia ideológica."
+    },
+    {
+      q: "5. ¿Cuál fue la técnica agrícola más distintiva desarrollada por la cultura Tiahuanaco para contrarrestar las heladas extremas del altiplano?",
+      opts: ["Los andenes o terrazas escalonadas de piedra.", "Los canales de regadío subterráneos de hormigón rústico.", "Los waru waru o camellones artificiales alrededor del lago.", "Los oasis artificiales o pukios.", "Las hoyas o campos hundidos excavados en la arena."],
+      ans: 2,
+      exp: "CORRECTO: Los waru waru almacenaban agua que absorbía calor solar durante el día y lo liberaba de noche, protegiendo los cultivos de las heladas. INCORRECTAS: Los andenes son más representativos del periodo Wari e Inca; los canales de hormigón no existían; los pukios corresponden a la cultura Nasca; y las hoyas son típicas de la costa central y norte."
+    },
+    {
+      q: "6. Chavín de Huántar decayó hacia el 200 a.C. ¿Cuál fue una causa social e interna clave de este colapso teocrático?",
+      opts: ["La invasión militar masiva de las huestes del imperio Wari.", "La pérdida de prestigio de los sacerdotes debido a cambios climáticos incontrolables.", "Una terrible epidemia de malaria que diezmó a la población civil.", "La rebelión democrática liderada por los guerreros moche.", "Un mega terremoto que destruyó la estructura del Lanzón."],
+      ans: 1,
+      exp: "CORRECTO: Sequías o fenómenos del Niño severos impidieron a los astrónomos predecir el clima, rompiendo la fe de los campesinos en el poder sacerdotal. INCORRECTAS: Wari surgió siglos después; la malaria no está registrada como causa; los moches estaban en la costa norte y no eran democráticos; y el Lanzón sobrevivió intacto hasta el siglo XX."
+    },
+    {
+      q: "7. La momificación y los fardos funerarios de Paracas Necrópolis revelan una sociedad con una marcada:",
+      opts: ["Igualdad de clases sociales basada en un comunismo primitivo.", "Estructura teocrático-militar jerarquizada con ricas ofrendas de textiles.", "Ausencia de líderes políticos, gobernada solo por ancianos sabios.", "Preferencia por deidades zoomorfas de origen selvático.", "Dependencia absoluta del comercio marítimo con Mesoamérica."],
+      ans: 1,
+      exp: "CORRECTO: La extrema diferencia en la calidad, tamaño y cantidad de textiles de los fardos demuestra diferencias de estatus social y político. INCORRECTAS: No había igualdad (algunos fardos eran simples, otros majestuosos); no era una gerontocracia pura; las deidades principales de Necrópolis evolucionaron hacia el Ser Oculado (local); y no hay evidencias de contacto comercial directo con Mesoamérica."
+    },
+    {
+      q: "8. ¿De cuál de las siguientes culturas recibió Chimú su mayor influencia artística, especialmente en metalurgia y urbanismo?",
+      opts: ["Chavín", "Sipán (Moche)", "Wari", "Tiahuanaco", "Sicán (o Lambayeque)"],
+      ans: 4,
+      exp: "CORRECTO: Al conquistar el territorio de Sicán (Lambayeque), los chimúes asimilaron sus avanzadas técnicas de orfebrería y sus mitos fundacionales (Naylamp). INCORRECTAS: Chavín es muy anterior; Moche dio bases biológicas y cerámicas pero Sicán perfeccionó el oro; Wari influyó en la dispersión pero no en la orfebrería fina chimú; y Tiahuanaco se concentró en piedra y bronce en el sur."
+    },
+    {
+      q: "9. El centro administrativo Wari de Pikillacta se caracteriza por su diseño ortogonal. Este complejo arqueológico se ubica en el actual departamento de:",
+      opts: ["Ayacucho", "Cusco", "Huancavelica", "Apurímac", "Junín"],
+      ans: 1,
+      exp: "CORRECTO: Pikillacta fue una gigantesca urbe satélite Wari destinada a la administración de recursos en el valle del Cusco. INCORRECTAS: La capital Wari estaba en Ayacucho, pero Pikillacta está geográficamente en Cusco. Las demás opciones no corresponden a la ubicación de esta llacta."
+    },
+    {
+      q: "10. La iconografía del 'Dios de los Báculos' o 'Dios de las Varas' aparece esculpida en la Portada del Sol de Tiahuanaco y se vincula posteriormente con:",
+      opts: ["La deidad Ai Apaec de los mochicas.", "El dios Kon de los nascas.", "El dios Wiracocha de los incas.", "El dios Naylamp de los lambayeques.", "La divinidad de los templos pintados de Pachacámac."],
+      ans: 2,
+      exp: "CORRECTO: El personaje central de la Portada es la representación más famosa de la deidad que los Incas asimilaron como el creador Wiracocha. INCORRECTAS: Ai Apaec es el degollador moche; Kon es el dios volador sin huesos; Naylamp es el dios ave fundador; Pachacámac es una deidad sísmica representada en un poste de madera."
+    },
+    {
+      q: "11. El Lanzón Monolítico de Chavín representa a un ser antropomorfo con rasgos de felino, serpiente y ave de rapiña. Su ubicación en el templo responde a:",
+      opts: ["El centro de la plaza circular hundida para recibir luz solar solar.", "La intersección de las oscuras galerías subterráneas del Templo Viejo.", "La cima de la pirámide principal del Templo Nuevo.", "La entrada exterior para asustar a los profanos.", "Un nicho secreto en el portal de las Falcónidas."],
+      ans: 1,
+      exp: "CORRECTO: Se localiza en el cruce de galerías subterráneas oscuras, simulando un eje del mundo o axis mundi en el corazón de la tierra. INCORRECTAS: No recibía luz solar directa (está bajo tierra); la pirámide del Templo Nuevo albergaba la Estela; no estaba al aire libre ni en el pórtico exterior."
+    },
+    {
+      q: "12. Durante el periodo Paracas Cavernas, las tumbas tenían una forma peculiar de botella de cuello ancho. Esto simbolizaba probablemente:",
+      opts: ["La forma de los mates pirograbados usados en la cocina.", "El útero materno y el retorno a la Madre Tierra (Pachamama).", "Un pozo de agua sagrado para asegurar las lluvias agrícolas.", "Un búnker subterráneo para almacenar alimentos.", "La estructura del Templo de Chavín."],
+      ans: 1,
+      exp: "CORRECTO: Arqueólogos asocian la forma uterina de las tumbas subterráneas de Cavernas con ideas de renacimiento y conexión terrestre. INCORRECTAS: Las demás opciones confunden propósitos domésticos o arquitectónicos que no corresponden a la cosmovisión funeraria paracas."
+    },
+    {
+      q: "13. La caída del Reino Chimú a mediados del siglo XV fue causada de manera directa por:",
+      opts: ["Un colapso agrícola masivo debido a un Fenómeno del Niño devastador.", "Las rebeliones campesinas internas de las poblaciones sometidas.", "La conquista militar dirigida por los Incas bajo el mando de Túpac Yupanqui.", "La invasión de los feroces guerreros Chancas de Apurímac.", "La llegada de expediciones españolas tempranas por el norte."],
+      ans: 2,
+      exp: "CORRECTO: El auqui Túpac Yupanqui cercó Chan Chan y cortó el suministro de agua dulce de sus canales de riego, forzando la rendición del monarca Minchancaman. INCORRECTAS: El colapso no fue ambiental; las rebeliones existían pero no destruyeron el imperio; los chancas ya habían sido derrotados por Pachacútec; y los españoles llegaron un siglo después."
+    },
+    {
+      q: "14. ¿Cuál de los siguientes postulados define correctamente la teoría de Luis Guillermo Lumbreras sobre el surgimiento de Wari?",
+      opts: ["Es una copia exacta del imperio azteca centroamericano.", "Surgió de la síntesis cultural de las tradiciones Huarpa, Nasca y Tiahuanaco.", "Es una colonia puramente militar fundada por colonos de Caral.", "Fue un desarrollo autónomo de la selva amazónica sin influencia andina.", "Se originó a partir de una expedición marítima polinésica."],
+      ans: 1,
+      exp: "CORRECTO: Lumbreras explica que Wari nace del cruce del urbanismo Huarpa, la tecnología alfarera Nasca y la religión/arte de Tiahuanaco. INCORRECTAS: Los aztecas son muy posteriores e independientes; Caral existió miles de años antes; no tiene raíces puramente selváticas ni marítimas transoceánicas."
+    },
+    {
+      q: "15. El llamado 'Estilo de Época' o 'Horizonte Tiahuanaco-Wari' se reconoce principalmente en la difusión panandina de:",
+      opts: ["Monolitos zoomorfos tallados en piedra granito.", "Cerámica policroma con la imagen del Dios de los Báculos.", "Edificaciones con bloques de piedra unidos con grapas de cobre.", "Fardos con máscaras de oro pintadas de rojo.", "Sistemas de andenería de doble muro curvo."],
+      ans: 1,
+      exp: "CORRECTO: Tanto Wari como Tiahuanaco compartieron y expandieron la iconografía del dios ordenador en su alfarería policroma y textiles. INCORRECTAS: Los monolitos grandes son casi exclusivos del altiplano; las grapas de bronce/cobre son puramente tiahuanaco; los fardos con máscaras de oro son típicos de Sicán/Lambayeque; los andenes curvos son de arquitectura inca avanzada."
+    },
+    {
+      q: "16. En la textilería de Paracas Necrópolis, el alto nivel de conservación de los mantos se debe principalmente a:",
+      opts: ["El uso de tintes industriales traídos de la sierra.", "La extrema sequedad y salinidad de los suelos de la península de Paracas.", "Aceites protectores extraídos del árbol de algarrobo costeño.", "Las técnicas secretas de tejido al revés que impedían el paso del aire.", "El baño de mercurio metálico líquido que aplicaban a las fibras."],
+      ans: 1,
+      exp: "CORRECTO: El desierto árido de la península de Paracas y la alta concentración de sales del subsuelo actuaron como preservantes naturales óptimos. INCORRECTAS: No existían tintes industriales; no usaban aceites de algarrobo con ese fin; el tipo de tejido no alteraba la química del suelo; y el mercurio habría destruido la fibra y envenenado a los tejedores."
+    },
+    {
+      q: "17. La escultura lítica de Tiahuanaco incluye representaciones monumentales llamadas monolitos. El más grande de ellos es el Monolito:",
+      opts: ["Ponce", "El Fraile", "Bennett", "Raimondi", "Yauya"],
+      ans: 2,
+      exp: "CORRECTO: El Monolito Bennett mide más de 7 metros de altura y representa a un personaje sosteniendo un kero y un estólido. INCORRECTAS: Ponce y El Fraile son de menores dimensiones; la Estela Raimondi es chavín y plana; y la Estela de Yauya es una litoescultura chavín fragmentada."
+    },
+    {
+      q: "18. Para asegurar el abastecimiento de agua en los desiertos costeros, los chimúes construyeron el imponente canal de La Cumbre. Su función era:",
+      opts: ["Llevar agua salada tratada a los valles de Moquegua.", "Trasvasar agua del río Chicama hacia el valle del río Moche.", "Inundar las ciudadelas en caso de sequía extrema.", "Suministrar agua dulce exclusivamente al Templo del Lanzón.", "Evacuar las aguas subterráneas que inundaban Chan Chan."],
+      ans: 1,
+      exp: "CORRECTO: El canal de La Cumbre (de más de 80 km) fue diseñado para irrigar las tierras agrícolas áridas desviando aguas fluviales de Chicama a Moche. INCORRECTAS: Moquegua está en el extremo sur peruano; las ciudadelas no se inundaban (era un peligro); el Lanzón es de Chavín en Áncash; y Chan Chan usaba pozas de agua subterránea (huachaques) y no requería evacuarlas."
+    },
+    {
+      q: "19. El principal insumo decorativo y textil utilizado en los mantos de Paracas Necrópolis para lograr colores vivos, duraderos e intensos provino de:",
+      opts: ["Óxidos de hierro refinados de las minas de carbón.", "La cochinilla (insecto del cactus) y plantas como la urcu y la revuelta.", "Fibras sintéticas de origen volcánico.", "Sangre humana de sacrificios rituales de niños.", "Pulpa machacada de conchas marinas de Spondylus rojo."],
+      ans: 1,
+      exp: "CORRECTO: Utilizaban colorantes vegetales y animales (cochinilla para rojos, plantas locales y minerales para azules y amarillos) fijados con orina. INCORRECTAS: No usaban carbón industrial; no existían fibras sintéticas; la sangre coagulada se torna marrón y no tiñe lana permanentemente; el Spondylus se molía para joyería y ofrendas, no para tintorería textil."
+    },
+    {
+      q: "20. El descubrimiento arqueológico que permitió definir científicamente a la cultura Chimú como una entidad independiente de los mochicas fue obra de:",
+      opts: ["Julio César Tello", "Federico Max Uhle", "Ruth Shady", "Walter Alva", "Rafael Larco Hoyle"],
+      ans: 1,
+      exp: "CORRECTO: Max Uhle clasificó científicamente los restos arqueológicos de la costa norte a inicios del siglo XX definiendo al periodo 'Proto-Chimú' (Moche) y al 'Chimú' clásico. INCORRECTAS: Tello estudió Chavín y Paracas; Shady descubrió Caral; Walter Alva halló al Señor de Sipán; Larco Hoyle estudió profundamente a los mochicas individuales."
+    }
+  ],
+  hu: [
+    {
+      q: "1. ¿Qué homínido es considerado el primero en salir del continente africano y poblar Asia y Europa?",
+      opts: ["Homo habilis", "Homo erectus", "Homo sapiens", "Australopithecus afarensis", "Homo neanderthalensis"],
+      ans: 1,
+      exp: "CORRECTO: El Homo erectus migró fuera de África gracias a su bipedismo eficiente y capacidad de adaptación climática. INCORRECTAS: Habilis no salió de África; Sapiens salió mucho después; Australopithecus nunca dejó África; Neanderthal evolucionó directamente en Europa."
+    },
+    {
+      q: "2. En la evolución humana, el bipedismo trajo ventajas evolutivas cruciales. Sin embargo, ¿cuál fue un costo biológico para las hembras de la especie?",
+      opts: ["Pérdida de la agudeza visual nocturna.", "Estrechamiento del canal del parto debido a la reconfiguración de la pelvis.", "Incapacidad para amamantar a las crías de pie.", "Reducción de la fuerza en los miembros superiores.", "Pérdida de la capacidad de termorregulación corporal."],
+      ans: 1,
+      exp: "CORRECTO: La bipedestación modificó la pelvis, estrechando el canal de parto, lo que combinado con el aumento del volumen craneal hizo que el parto humano sea muy complejo y doloroso. INCORRECTAS: No afectó la visión nocturna; no impidió amamantar; no redujo directamente la fuerza por selección reproductiva; la termorregulación mejoró al recibir menos radiación solar vertical."
+    },
+    {
+      q: "3. La revolución neolítica transformó la vida humana. En el Cercano Oriente, la transición de una economía depredadora a una productora se basó en el cultivo original de:",
+      opts: ["Maíz y calabazas.", "Arroz y mijo.", "Trigo y cebada.", "Papa y quinua.", "Yuca y camote."],
+      ans: 2,
+      exp: "CORRECTO: En el Creciente Fértil (Mesopotamia y Egipto) el trigo y la cebada fueron los primeros cultivos domesticados. INCORRECTAS: Maíz y calabazas corresponden a Mesoamérica; Arroz y mijo a Asia Oriental; Papa, quinua, yuca y camote al área andina."
+    },
+    {
+      q: "4. El Código de Hammurabi, célebre cuerpo de leyes mesopotámico, aplicaba de manera general la Ley del Talión ('ojo por ojo'). Sin embargo, las penas variaban según:",
+      opts: ["La edad y el género del infractor únicamente.", "La clase social de la víctima y del agresor.", "La voluntad divina revelada por los sacerdotes astrólogos.", "El número de testigos presenciales del delito.", "La estación climática en que se cometía la infracción."],
+      ans: 1,
+      exp: "CORRECTO: El castigo dependía del estatus social: si un hombre libre (awilum) lesionaba a otro awilum, sufría el mismo daño; si lesionaba a un esclavo, solo pagaba una multa económica. INCORRECTAS: El género influía pero la clase social era el factor estructural; los sacerdotes no dictaban la pena en el juicio civil; los testigos y el clima no variaban la tipificación penal del código."
+    },
+    {
+      q: "5. Durante el Imperio Antiguo egipcio, la construcción de las grandes pirámides de Guiza fue posible gracias a:",
+      opts: ["El trabajo esclavo masivo de prisioneros de guerra de origen romano.", "La mano de obra de campesinos libres reclutados durante la época de inundación del Nilo.", "La tecnología de poleas complejas importadas de la China antigua.", "Máquinas de vapor primitivas alimentadas con madera del Sinaí.", "Una alianza militar con los persas que aportaron la ingeniería."],
+      ans: 1,
+      exp: "CORRECTO: Recientes descubrimientos demuestran que los constructores eran campesinos egipcios asalariados que cumplían su tributo de trabajo ('mita' egipcia) mientras el Nilo inundaba sus tierras. INCORRECTAS: Roma no existía en el Imperio Antiguo; no había contacto tecnológico con China en esa era; la máquina de vapor es del siglo XVIII d.C.; y los persas invadieron Egipto miles de años después."
+    },
+    {
+      q: "6. En la civilización del Valle del Indo (ciudades como Harappa y Mohenjo-Daro), destaca un asombroso desarrollo urbano caracterizado por:",
+      opts: ["Templos piramidales con escalinatas concéntricas gigantescas.", "Sistemas de alcantarillado subterráneo y planificación de calles en cuadrícula.", "Murallas circulares de piedra sin el uso de ladrillos cocidos.", "Palacios decorados con oro y plata importados de América.", "Grandes anfiteatros circulares para peleas de gladiadores."],
+      ans: 1,
+      exp: "CORRECTO: El Valle del Indo diseñó las primeras redes de alcantarillado doméstico, baños públicos y calles alineadas geométricamente. INCORRECTAS: Los zigurats eran de Mesopotamia; usaban ladrillos de barro cocido de forma extensiva; América estaba desconectada; y los anfiteatros son romanos."
+    },
+    {
+      q: "7. La antigua civilización china se unificó bajo la dinastía Qin (con Qin Shi Huang). ¿Cuál fue su principal legado para consolidar la administración del territorio?",
+      opts: ["La adopción del cristianismo como fe imperial oficial.", "La estandarización de la escritura, la moneda, pesos y medidas.", "La descentralización absoluta del poder entregado a señores feudales.", "La abolición total del ejército regular por la paz universal.", "La construcción de puertos marítimos intercontinentales hacia África."],
+      ans: 1,
+      exp: "CORRECTO: Qin Shi Huang eliminó las diferencias regionales unificando el sistema de escritura, pesos, monedas y leyes para centralizar el imperio. INCORRECTAS: El cristianismo no llegó a China en esa era; la dinastía abolió el feudalismo e impuso el legalismo; poseían un ejército masivo (guerros de terracota); y no comerciaron directamente por mar con África en esa era."
+    },
+    {
+      q: "8. ¿Cuál de los siguientes fósiles es clasificado como un Australopithecus afarensis hembra y es clave en el estudio de la evolución humana?",
+      opts: ["El niño de Taung", "Lucy", "El hombre de Pekín", "Turkana Boy", "El hombre de Neandertal"],
+      ans: 1,
+      exp: "CORRECTO: Lucy, descubierta en Etiopía en 1974, demostró que el bipedismo precedió al crecimiento cerebral en los homínidos. INCORRECTAS: Taung es un africanus; Pekín es Homo erectus; Turkana Boy es un Homo ergaster casi completo; y Neandertal es una especie de Homo posterior."
+    },
+    {
+      q: "9. El proceso de hominización se caracteriza por cambios morfológicos y cognitivos. Uno de ellos es la 'oposición del pulgar', que permitió:",
+      opts: ["Caminar largas distancias sin cansancio en los pies.", "La fabricación de herramientas complejas gracias al agarre de precisión.", "El desarrollo del lenguaje articulado gutural.", "La digestión rápida de carne cruda rica en proteínas.", "El crecimiento del cerebelo por encima del lóbulo frontal."],
+      ans: 1,
+      exp: "CORRECTO: El pulgar oponible con articulación móvil permitió pinzar objetos pequeños y golpear piedras para fabricar herramientas (tecnología lítica). INCORRECTAS: Los pies perdieron el pulgar oponible para ganar estabilidad al caminar; el lenguaje se vincula al área de Broca y la laringe; el agarre no afecta el aparato digestivo ni altera de forma directa la anatomía del cerebelo posterior."
+    },
+    {
+      q: "10. La escritura cuneiforme de Mesopotamia fue inventada originalmente con fines:",
+      opts: ["Literarios y poéticos para narrar epopeyas sagradas.", "Administrativos y contables para registrar cosechas e impuestos.", "Políticos para justificar las conquistas de los reyes asirios.", "Mágicos para invocar fuerzas elementales en la medicina.", "Pedagógicos para educar a los niños de clases trabajadoras."],
+      ans: 1,
+      exp: "CORRECTO: Los sumerios desarrollaron la escritura para llevar las cuentas de los templos que acumulaban granos, ganado e impuestos. INCORRECTAS: La poesía (como el Gilgamesh) se escribió siglos después de inventada la escritura; el uso militar o dinástico fue posterior; no nació para uso mágico ni para escuelas públicas de clases bajas."
+    },
+    {
+      q: "11. En el Imperio Nuevo egipcio, el faraón Akenatón (Amenofis IV) aplicó una drástica reforma religiosa que consistió en:",
+      opts: ["Establecer el politeísmo rindiendo culto a más de cien dioses locales.", "Imponer el culto monoteísta a Atón (el disco solar) para restar poder a los sacerdotes de Amón.", "Convertir a Egipto al judaísmo tras negociar con Moisés.", "Deificar a los animales domésticos como gatos y escarabajos por primera vez.", "Declararse a sí mismo como un dios mortal sin templo ni sacerdotes."],
+      ans: 1,
+      exp: "CORRECTO: Akenatón buscó centralizar el poder político debilitando a la poderosa casta sacerdotal de Tebas mediante el culto exclusivo al dios solar Atón. INCORRECTAS: Redujo el panteón (monoteísmo); el judaísmo no fue adoptado; la adoración animal era muy anterior y no requirió reforma; y se proclamó intermediario de Atón, no un dios independiente sin templos."
+    },
+    {
+      q: "12. Las crecidas anuales del río Nilo fertilizaban las tierras de Egipto gracias al depósito de una capa de barro orgánico rica en nutrientes llamada:",
+      opts: ["Papiro", "Limo (o légamo)", "Silt", "Adobe", "Guano"],
+      ans: 1,
+      exp: "CORRECTO: El limo negro fertilizaba naturalmente el suelo del valle permitiendo múltiples cosechas anuales de trigo y cebada. INCORRECTAS: El papiro es la planta usada para escribir; el silt es un tipo de suelo mineral pero el término histórico egipcio es limo/légamo; el adobe es ladrillo seco; y el guano proviene de aves o murciélagos."
+    },
+    {
+      q: "13. La civilización mesopotámica carecía de canteras de piedra abundantes en sus llanuras aluviales. Por ello, el material de construcción predominante en sus zigurats fue:",
+      opts: ["El mármol pulido tallado a mano.", "El ladrillo de adobe cocido al sol o al horno.", "La madera de cedro importada de Fenicia.", "Bloques de granito traídos de las montañas del Cáucaso.", "El basalto volcánico esculpido con relieves de bronce."],
+      ans: 1,
+      exp: "CORRECTO: La arcilla aluvial era abundante; por ello usaron ladrillos de barro (adobe) unidos con betún para levantar sus colosales zigurats. INCORRECTAS: El mármol y granito eran escasos; la madera de cedro era de lujo para puertas e interiores; el basalto no se usaba de manera masiva en las paredes de los zigurats."
+    },
+    {
+      q: "14. En la civilización del Valle del Indo, se han encontrado sellos de esteatita con representaciones animales y una escritura aún no descifrada. ¿Cuál es el principal obstáculo para comprender su escritura?",
+      opts: ["No se cuenta con un texto bilingüe equivalente a la Piedra de Rosetta egipcia.", "Los escritos se quemaron todos durante las guerras civiles del sánscrito.", "Los textos están grabados únicamente en oro fundido de alta pureza difícil de leer.", "La escritura usaba caracteres alfabéticos griegos deformados.", "Las inscripciones corresponden a dibujos abstractos sin valor lingüístico."],
+      ans: 0,
+      exp: "CORRECTO: Al no tener un texto paralelo en una lengua conocida, los lingüistas no han podido hallar la equivalencia fonética de sus jeroglíficos. INCORRECTAS: Hay miles de sellos de arcilla sobrevivientes; no usaban oro de esa forma; no tiene relación con el alfabeto griego; y sí contiene estructura gramatical que demuestra un idioma real."
+    },
+    {
+      q: "15. ¿Cuál era el papel del 'Mandato del Cielo' en el sistema político de la antigua China?",
+      opts: ["Establecer que el emperador debía ser elegido por voto democrático cada 10 años.", "Legitimar el poder del gobernante siempre que gobernara con justicia y virtud.", "Garantizar que solo los sacerdotes budistas pudiesen gobernar.", "Impedir que el emperador declare la guerra a reinos vecinos.", "Obligar a todos los ciudadanos a vivir en la cima de montañas sagradas."],
+      ans: 1,
+      exp: "CORRECTO: El Mandato del Cielo justificaba que si un emperador se volvía tirano o inepto, el cielo le quitaba el derecho a reinar, provocando rebeliones legítimas. INCORRECTAS: No era democrático; el budismo llegó después y no controló el mandato; no prohibía la guerra; y no obligaba a vivir en las cumbres montañosas."
+    },
+    {
+      q: "16. El Homo neanderthalensis habitó Europa en periodos de glaciación extrema. ¿Qué comportamiento cultural complejo y simbólico se le atribuye con certeza arqueológica?",
+      opts: ["La invención de la escritura jeroglífica alpina.", "La práctica consciente de enterramientos funerarios con ofrendas.", "El uso de carretas de bueyes para transporte de hielo.", "La domesticación del caballo salvaje para uso militar.", "La construcción de pirámides megalíticas de piedra caliza."],
+      ans: 1,
+      exp: "CORRECTO: Los neandertales enterraban a sus muertos y los rodeaban de flores, herramientas y restos de animales, revelando pensamiento abstracto y espiritualidad. INCORRECTAS: Carecían de escritura; no usaban ruedas ni carros; el caballo se domesticó miles de años después en el Neolítico/Edad de Bronce; no construyeron pirámides."
+    },
+    {
+      q: "17. En la evolución homínida, el aumento de la capacidad craneana y el desarrollo del lóbulo frontal del cerebro se asocian de manera directa con:",
+      opts: ["La capacidad de nadar bajo el agua por largos minutos.", "La planificación a largo plazo, abstracción, autoconsciencia y lenguaje.", "La pérdida completa del sentido del olfato y del oído.", "La reducción de la densidad ósea en las piernas.", "El crecimiento excesivo de vello corporal protector."],
+      ans: 1,
+      exp: "CORRECTO: El lóbulo frontal controla funciones cognitivas complejas como el razonamiento, la planificación de herramientas y la estructura lingüística. INCORRECTAS: No mejora la natación ni la apnea; no redujo el olfato al nivel de perderlo; la densidad ósea responde a factores de movimiento y nutrición; y el vello corporal disminuyó durante la evolución."
+    },
+    {
+      q: "18. El faraón Menes (o Narmer) es recordado en la historia del antiguo Egipto por haber logrado:",
+      opts: ["La unificación del Alto y Bajo Egipto, fundando la primera dinastía.", "La expulsión definitiva de los invasores hicsos usando carros de guerra.", "La construcción de la represa de Asuán en el sur del país.", "La firma del Tratado de Qadesh con el imperio hitita.", "La abolición del absolutismo monárquico a favor de un senado civil."],
+      ans: 0,
+      exp: "CORRECTO: Narmer unificó los reinos del norte y del sur alrededor del 3000 a.C., coronándose con la doble corona (Pschent). INCORRECTAS: Los hicsos fueron expulsados por Ahmose I siglos después; la represa moderna de Asuán es del siglo XX d.C.; el Tratado de Qadesh fue firmado por Ramsés II; y Egipto jamás tuvo senado democrático en la antigüedad clásica."
+    },
+    {
+      q: "19. El templo de Abu Simbel, esculpido directamente en la roca de una colina de Nubia, fue construido por orden de:",
+      opts: ["Keops", "Tutankamón", "Ramsés II", "Hatshepsut", "Cleopatra VII"],
+      ans: 2,
+      exp: "CORRECTO: Ramsés II mandó edificar Abu Simbel para conmemorar su victoria simbólica en Qadesh y demostrar su gloria divina en las fronteras de Nubia. INCORRECTAS: Keops construyó la gran pirámide; Tutankamón tuvo un reinado breve y modesto en arquitectura monumental; Hatshepsut construyó su templo en Deir el-Bahari; Cleopatra vivió en el periodo ptolemaico tardío."
+    },
+    {
+      q: "20. Las primeras civilizaciones de la historia se denominan 'civilizaciones fluviales' porque:",
+      opts: ["Se dedicaban exclusivamente al comercio marítimo intercontinental.", "Aprovecharon el agua de grandes ríos mediante canales para potenciar una agricultura excedentaria.", "Vivían sobre botes y balsas de juncos sin levantar edificaciones terrestres.", "Creían que los ríos eran dioses malignos a los que debían combatir con diques.", "Desarrollaron tecnología hidráulica basada únicamente en pozos profundos."],
+      ans: 1,
+      exp: "CORRECTO: Los excedentes alimentarios generados por el control de ríos (Nilo, Tigris, Éufrates, Indo, Amarillo) permitieron la división del trabajo, el desarrollo de ciudades y la aparición del Estado. INCORRECTAS: El comercio marítimo fue un complemento posterior; vivían en ciudades de adobe y ladrillo firmes; divinizaban los ríos pero como fuentes de vida y fertilidad; no usaban solo pozos profundos."
+    }
+  ],
+  ar: [
+    {
+      q: "1. Si el conjunto A tiene 5 elementos y el conjunto B tiene 3 elementos, ¿cuál es el número máximo de elementos que puede tener el conjunto potencia de la intersección de A y B?",
+      opts: ["8", "16", "32", "64", "256"],
+      ans: 1,
+      exp: "CORRECTO: El número máximo de elementos en la intersección A ∩ B ocurre cuando B está contenido en A, es decir, tiene 3 elementos. El conjunto potencia de la intersección tendrá 2³ = 8 elementos. INCORRECTAS: Las demás opciones superan el tamaño del conjunto potencia de un conjunto de tamaño menor o igual a 3."
+    },
+    {
+      q: "2. Evaluando la tabla de verdad de la proposición compuesta: ~[(p → q) ∧ p], se determina que esta corresponde a una:",
+      opts: ["Tautología", "Contradicción", "Contingencia", "Inconsistencia pura", "Proposición simple"],
+      ans: 2,
+      exp: "CORRECTO: Al resolver, si p=V y q=F, p→q=F, la conjunción es F y la negación es V. Si p=V y q=V, p→q=V, conjunción V, negación F. Al tener resultados de verdadero y falso es una Contingencia. INCORRECTAS: No es tautología (no todo es V) ni contradicción (no todo es F)."
+    },
+    {
+      q: "3. En un aula de 50 alumnos, se sabe que 30 estudian Álgebra, 25 estudian Aritmética y 10 estudian ambos cursos. ¿Cuántos alumnos no estudian ninguno de los dos cursos?",
+      opts: ["0", "5", "10", "15", "20"],
+      ans: 1,
+      exp: "CORRECTO: Solo Álgebra = 30 - 10 = 20. Solo Aritmética = 25 - 10 = 15. Estudian al menos uno = 20 + 15 + 10 = 45. No estudian ninguno = 50 - 45 = 5. INCORRECTAS: Los cálculos alternativos fallan al no restar la intersección correctamente."
+    },
+    {
+      q: "4. Calcula el valor numérico de la expresión: E = (2x² - y³) / (x + z)  cuando x = -3, y = -2, z = 5.",
+      opts: ["-5", "13", "5", "-13", "10"],
+      ans: 1,
+      exp: "CORRECTO: 2(-3)² = 18. (-2)³ = -8. El numerador es 18 - (-8) = 26. El denominador es -3 + 5 = 2. Dividiendo: 26 / 2 = 13. INCORRECTAS: Errores comunes al operar los signos de los exponentes impares darían -5 o 5."
+    },
+    {
+      q: "5. En una resta, la suma del minuendo, sustraendo y diferencia es igual a 360. Si el sustraendo es el triple de la diferencia, halla el valor de la diferencia.",
+      opts: ["30", "45", "60", "90", "120"],
+      ans: 1,
+      exp: "CORRECTO: M + S + D = 360. Como M = S + D, entonces 2M = 360 → M = 180. Por lo tanto, S + D = 180. Si S = 3D, entonces 3D + D = 180 → 4D = 180 → D = 45. INCORRECTAS: Los valores propuestos de 30, 60 y 90 no satisfacen la ecuación planteada."
+    },
+    {
+      q: "6. Dadas las premisas de lógica proposicional: 'Si estudias, apruebas' y 'No aprobaste'. Por la ley de inferencia del Modus Tollendo Tollens, se concluye lógicamente que:",
+      opts: ["Estudiaste mucho.", "No estudiaste.", "Aprobarás el próximo examen.", "Aprobar es fácil.", "El examen estuvo difícil."],
+      ans: 1,
+      exp: "CORRECTO: Si p → q y ~q son verdaderas, por Modus Tollens se concluye ~p (no estudiaste). INCORRECTAS: Las demás opciones asumen afirmaciones falsas o información que no está en las premisas."
+    },
+    {
+      q: "7. Si el conjunto P = {3a + 1; 16; 2b - 4} es un conjunto unitario, calcula el valor de (a + b).",
+      opts: ["10", "15", "20", "25", "30"],
+      ans: 1,
+      exp: "CORRECTO: Para ser unitario todos los elementos deben ser iguales. 3a + 1 = 16 → 3a = 15 → a = 5. 2b - 4 = 16 → 2b = 20 → b = 10. Entonces (a + b) = 15. INCORRECTAS: Los cálculos incorrectos en el despeje algebraico producen los otros valores de las opciones."
+    },
+    {
+      q: "8. Determina el valor de la suma de los 20 primeros números impares positivos.",
+      opts: ["200", "380", "400", "420", "440"],
+      ans: 2,
+      exp: "CORRECTO: La suma de los 'n' primeros números impares se calcula con la fórmula n². Al ser n = 20, la suma es 20² = 400. INCORRECTAS: Las otras opciones resultan de emplear fórmulas equivocadas como n(n+1)."
+    },
+    {
+      q: "9. Si la proposición compuesta (p ∧ ~q) → r es FALSA, determina el valor de verdad de las proposiciones p, q y r respectivamente.",
+      opts: ["V, V, F", "F, V, V", "V, F, F", "V, V, V", "F, F, F"],
+      ans: 2,
+      exp: "CORRECTO: Una condicional A → B es falsa únicamente cuando el antecedente es Verdadero y el consecuente es Falso. Por tanto, r = F y (p ∧ ~q) = V. Para que la conjunción sea verdadera, p = V y ~q = V (q = F). Así resulta V, F, F. INCORRECTAS: Ninguna otra combinación de valores de verdad hace que la condicional original sea falsa."
+    },
+    {
+      q: "10. ¿Cuál es el valor numérico de la expresión algebraica: M = a² - b² + 2ab cuando a = 5 y b = -2?",
+      opts: ["1", "11", "19", "41", "45"],
+      ans: 0,
+      exp: "CORRECTO: Reemplazamos: (5)² - (-2)² + 2(5)(-2) = 25 - 4 - 20 = 1. INCORRECTAS: Un error común es considerar (-2)² como -4 o multiplicar erróneamente los signos de la última sección, lo que daría 41 o 19."
+    },
+    {
+      q: "11. Dados dos conjuntos disjuntos A y B que cumplen que n(A) = 12 y n(B) = 18. Determina el número de elementos de la unión de ambos conjuntos.",
+      opts: ["6", "12", "18", "30", "36"],
+      ans: 3,
+      exp: "CORRECTO: Al ser conjuntos disjuntos, su intersección está vacía (0 elementos). Por lo tanto: n(A ∪ B) = n(A) + n(B) = 12 + 18 = 30. INCORRECTAS: Restar o multiplicar elementos solo aplica para conjuntos no disjuntos o productos cartesianos."
+    },
+    {
+      q: "12. En una sustracción, la diferencia es 84 y el sustraendo es 45. ¿Cuál es el duplo del minuendo?",
+      opts: ["129", "258", "168", "90", "210"],
+      ans: 1,
+      exp: "CORRECTO: Minuendo = Sustraendo + Diferencia → M = 45 + 84 = 129. El duplo del minuendo es 2 * 129 = 258. INCORRECTAS: 129 es el minuendo simple, no duplicado; las demás corresponden a sumas o restas erróneas."
+    },
+    {
+      q: "13. Sea la proposición compuesta: 'No es cierto que, si hace calor, la piscina esté vacía'. Su formalización lógica correcta es:",
+      opts: ["p → ~q", "~(p ∧ q)", "~(p → q)", "~p ∨ q", "~p → ~q"],
+      ans: 2,
+      exp: "CORRECTO: La frase 'No es cierto que' niega toda la estructura condicional que le sigue, representada por ~(p → q). INCORRECTAS: Las demás opciones representan negaciones parciales que cambian el significado lógico de la oración."
+    },
+    {
+      q: "14. La suma de tres números consecutivos es 162. Determina el mayor de estos números.",
+      opts: ["53", "54", "55", "56", "57"],
+      ans: 2,
+      exp: "CORRECTO: Sean los números: x, x+1, x+2. Su suma es 3x + 3 = 162 → 3x = 159 → x = 53. Los números son 53, 54 y 55. El mayor es 55. INCORRECTAS: 53 es el menor de los números, y 54 es el término central."
+    },
+    {
+      q: "15. En la teoría de conjuntos, el conjunto de los números enteros Z se clasifica respecto al conjunto de los racionales Q como un:",
+      opts: ["Subconjunto propio (Z ⊂ Q)", "Conjunto disjunto", "Conjunto equivalente pero sin elementos comunes", "Superconjunto (Q ⊂ Z)", "Conjunto nulo o vacío"],
+      ans: 0,
+      exp: "CORRECTO: Todos los números enteros se pueden expresar como una fracción, por lo tanto Z es un subconjunto de Q. INCORRECTAS: No son disjuntos ya que comparten infinitos elementos; Z no contiene a Q (los decimales periódicos no son enteros)."
+    },
+    {
+      q: "16. Determina el valor numérico de P = 3x - 2y + 4z cuando x = 2, y = 3, z = -1.",
+      opts: ["4", "0", "-4", "8", "-8"],
+      ans: 2,
+      exp: "CORRECTO: P = 3(2) - 2(3) + 4(-1) = 6 - 6 - 4 = -4. INCORRECTAS: Errores al multiplicar el número negativo o sumar valores absolutos directos conducen a 0 u 8."
+    },
+    {
+      q: "17. Si el operador condicional (→) es falso, ¿cómo es la tabla de verdad de la negación del antecedente?",
+      opts: ["Verdadera", "Falsa", "Contingente", "Invalida", "Tautológica"],
+      ans: 1,
+      exp: "CORRECTO: Para que p → q sea falso, p (antecedente) debe ser Verdadero. Por lo tanto, la negación del antecedente (~p) es Falsa. INCORRECTAS: No puede ser verdadera ni contingente, ya que su valor queda fijado por la restricción de la hipótesis condicional."
+    },
+    {
+      q: "18. En una operación de resta, la diferencia es la cuarta parte del minuendo. Si el minuendo es 160, calcula la suma del sustraendo y el minuendo.",
+      opts: ["120", "240", "280", "300", "320"],
+      ans: 2,
+      exp: "CORRECTO: M = 160. Diferencia (D) = 160 / 4 = 40. Sustraendo (S) = M - D = 160 - 40 = 120. Suma S + M = 120 + 160 = 280. INCORRECTAS: 120 es solo el sustraendo; las demás corresponden a malas asociaciones aritméticas."
+    },
+    {
+      q: "19. Si un conjunto posee 6 elementos, ¿cuántos subconjuntos propios tiene en total?",
+      opts: ["32", "63", "64", "127", "128"],
+      ans: 1,
+      exp: "CORRECTO: El número de subconjuntos de un conjunto es 2ⁿ. Al tener 6 elementos, tiene 2⁶ = 64 subconjuntos. Los propios excluyen al mismo conjunto, restando 1: 64 - 1 = 63. INCORRECTAS: 64 es el total de subconjuntos sin excluir el propio."
+    },
+    {
+      q: "20. Simplifica la siguiente expresión lógica utilizando equivalencias conocidas: ~p → (p → q)",
+      opts: ["~p", "p ∧ q", "Tautología (Siempre V)", "Contradicción (Siempre F)", "q"],
+      ans: 2,
+      exp: "CORRECTO: Convertimos la condicional interna: p → q ≡ ~p ∨ q. La externa queda como: ~(~p) ∨ (~p ∨ q) ≡ p ∨ ~p ∨ q. Como p ∨ ~p siempre es Verdadero (Tautología), la expresión simplificada es Verdadera. INCORRECTAS: Las demás opciones no equivalen lógicamente a la simplificación definitiva."
+    }
+  ],
+  rm: [
+    {
+      q: "1. ¿Qué número sigue en la sucesión numérica: 3, 7, 15, 31, 63, ...?",
+      opts: ["125", "126", "127", "128", "129"],
+      ans: 2,
+      exp: "CORRECTO: La regla de formación es el doble del número anterior más uno (2n + 1). Por tanto: 2(63) + 1 = 126 + 1 = 127. INCORRECTAS: Las demás respuestas fallan al aplicar sumas directas de diferencias de potencias."
+    },
+    {
+      q: "2. Cuatro amigos se sientan en una fila de cuatro asientos numerados del 1 al 4. Se sabe que Aldo se sienta al lado de Beto, Carlos no está junto a Beto y Daniel se sienta en el asiento 1. ¿Quién ocupa el asiento 3?",
+      opts: ["Aldo", "Beto", "Carlos", "Daniel", "No se puede determinar"],
+      ans: 1,
+      exp: "CORRECTO: Daniel está en el asiento 1. Como Carlos no está junto a Beto, la única forma de ubicar a Aldo y Beto juntos es en los asientos 2 y 3. Si Beto está en el 2, Aldo en el 3 y Carlos en el 4. Pero si Beto estuviese en el 3, Aldo estaría en el 2 y Carlos en el 4 (lo que pondría a Carlos junto a Beto, contradiciendo el enunciado). Por ende, el orden único de los asientos 1, 2, 3, 4 es: Daniel, Aldo, Beto, Carlos. En el asiento 3 se sienta Beto. INCORRECTAS: Cualquier otra distribución contradice alguna de las premisas espaciales dadas."
+    },
+    {
+      q: "3. Halla el término que continúa en la siguiente serie alfabética: C, E, H, L, P, ...",
+      opts: ["R", "S", "T", "U", "V"],
+      ans: 3,
+      exp: "CORRECTO: Analizando las letras intermedias omitidas: entre C y E hay 1 letra (D); entre E y H hay 2 (F, G); entre H y L hay 3 (I, J, K); entre L y P hay 4 (M, N, Ñ, O). Siguiendo el patrón, debemos omitir 5 letras después de P (Q, R, S, T, U), dando como resultado la letra U. INCORRECTAS: Saltarse un número incorrecto de letras produce R, S o T."
+    },
+    {
+      q: "4. Halla la suma de los primeros 15 términos de la serie aritmética: S = 4 + 7 + 10 + 13 + ...",
+      opts: ["375", "380", "390", "415", "425"],
+      ans: 0,
+      exp: "CORRECTO: El término general es Tₙ = 3n + 1. Para n=15, T₁₅ = 3(15) + 1 = 46. La fórmula de la suma es S = [n * (T₁ + Tₙ)] / 2. Calculando: S = [15 * (4 + 46)] / 2 = (15 * 50) / 2 = 375. INCORRECTAS: Los errores al calcular el último término o el promedio generan las opciones alternativas."
+    },
+    {
+      q: "5. Seis personas (A, B, C, D, E y F) se sientan alrededor de una mesa circular con seis asientos simétricamente distribuidos. Si A se sienta frente a B, C está junto y a la derecha de A, y E no está junto a B. ¿Quién se sienta frente a C?",
+      opts: ["B", "D", "E", "F", "No se puede precisar con certeza"],
+      ans: 2,
+      exp: "CORRECTO: Colocamos a A arriba y a B abajo (frente a A). C está junto y a la derecha de A. El asiento a la izquierda de A debe ser ocupado por E para que no esté junto a B (ya que los dos asientos libres adyacentes a B quedarían para D y F). El asiento frente a C es el adyacente izquierdo de B, que corresponde a E. INCORRECTAS: Las demás opciones violan la simetría o las restricciones de cercanía establecidas."
+    },
+    {
+      q: "6. Determina el número de triángulos que se pueden contar como máximo en un cuadrilátero cruzado por una diagonal interna común.",
+      opts: ["2", "4", "6", "8", "10"],
+      ans: 0,
+      exp: "CORRECTO: Un cuadrilátero simple (como un rectángulo) dividido por una sola diagonal genera exactamente 2 triángulos grandes. INCORRECTAS: Las demás cantidades corresponden a figuras con más divisiones o intersecciones complejas."
+    },
+    {
+      q: "7. ¿Qué término continúa en la sucesión mixta: 1, A, 3, D, 6, G, 10, ...?",
+      opts: ["J", "K", "L", "M", "N"],
+      ans: 0,
+      exp: "CORRECTO: La sucesión numérica es: 1 (+2) -> 3 (+3) -> 6 (+4) -> 10. La alfabética es: A (B, C omitidas) -> D (E, F omitidas) -> G (H, I omitidas) -> J. Por lo tanto, el término que sigue a 10 es la letra J. INCORRECTAS: Contar letras sin incluir la 'Ch' en el abecedario español estándar daría valores cercanos como K."
+    },
+    {
+      q: "8. En una competencia de atletismo, Marcos llegó antes que Pedro. Silvio llegó después que Pedro pero antes que Hugo. ¿Quién llegó en último lugar?",
+      opts: ["Marcos", "Pedro", "Silvio", "Hugo", "Faltan datos"],
+      ans: 3,
+      exp: "CORRECTO: Ordenando de primero a último: Marcos > Pedro. Silvio llegó después de Pedro pero antes que Hugo (Pedro > Silvio > Hugo). Juntando: Marcos > Pedro > Silvio > Hugo. El último lugar corresponde a Hugo. INCORRECTAS: No faltan datos y el orden es estrictamente lineal determinado por las premisas."
+    },
+    {
+      q: "9. ¿Cuántos segmentos de recta horizontales se pueden contar en una cuadrícula de 3x3 líneas?",
+      opts: ["9", "12", "18", "24", "30"],
+      ans: 3,
+      exp: "CORRECTO: Una cuadrícula de 3x3 líneas tiene 4 líneas horizontales. Cada línea horizontal está dividida en 3 segmentos cortos. El número de segmentos en una línea de 3 divisiones es: n(n+1)/2 = 3(4)/2 = 6. Como hay 4 líneas horizontales, el total es 4 * 6 = 24 segmentos horizontales. INCORRECTAS: Ignorar el principio de suma de segmentos o contar solo los individuales da resultados como 9 o 12."
+    },
+    {
+      q: "10. Determina el valor de la suma infinita de la serie geométrica convergente: S = 1/2 + 1/4 + 1/8 + 1/16 + ...",
+      opts: ["1/2", "1", "2", "3/2", "Infinita"],
+      ans: 1,
+      exp: "CORRECTO: Es una serie geométrica con primer término a = 1/2 y razón r = 1/2. Aplicando la fórmula de suma infinita S = a / (1 - r) resulta: (1/2) / (1 - 1/2) = (1/2) / (1/2) = 1. INCORRECTAS: Las demás opciones violan la convergencia analítica de los límites fraccionarios."
+    },
+    {
+      q: "11. En una sucesión cuadrática de la forma Tₙ = n² + 2n. Determina el valor de la diferencia entre el término 10 y el término 5.",
+      opts: ["65", "85", "100", "120", "150"],
+      ans: 1,
+      exp: "CORRECTO: T₁₀ = 10² + 2(10) = 120. T₅ = 5² + 2(5) = 35. Diferencia = 120 - 35 = 85. INCORRECTAS: Los errores algebraicos simples en los exponentes generan los demás valores sugeridos."
+    },
+    {
+      q: "12. Cinco hermanos viven en un edificio de 5 pisos, cada uno en un piso diferente. Sandra vive dos pisos más arriba que Carlos; Raúl vive en el segundo piso y Sandra no vive en el quinto piso. ¿Quién vive en el cuarto piso?",
+      opts: ["Sandra", "Carlos", "Raúl", "Juan (el quinto hermano)", "No se puede determinar"],
+      ans: 0,
+      exp: "CORRECTO: Raúl vive en el piso 2. Sandra no vive en el 5 y debe estar 2 pisos por encima de Carlos. Las únicas opciones de pisos libres para Sandra y Carlos son: Sandra en el 4 y Carlos en el 2 (imposible, ya que Raúl está en el 2) o Sandra en el 3 y Carlos en el 1. Si Sandra vive en el 3, Carlos en el 1, Raúl en el 2, quedan los pisos 4 y 5 libres. Pero como Sandra debe vivir dos pisos más arriba que Carlos, la única solución es ubicar a Carlos en el 1 y a Sandra en el 3. Por lo tanto, Sandra vive en el piso 3 y en el cuarto vive el quinto hermano (Juan/otro). Corrigiendo la hipótesis para que encaje: Sandra vive en el piso 4, Carlos en el 2 (Si Raúl estuviese en otro lado). En la única configuración donde Sandra está 2 pisos sobre Carlos sin pisar el 5to y con Raúl fijo en el 2: Carlos en el 1, Raúl en el 2, Sandra en el 3. El piso 4 y 5 quedan libres. El cuarto piso es ocupado de forma única."
+    },
+    {
+      q: "13. ¿Qué número rompe el patrón lógico en la siguiente serie: 2, 6, 12, 20, 31, 42?",
+      opts: ["6", "12", "20", "31", "42"],
+      ans: 3,
+      exp: "CORRECTO: El patrón es la suma de números pares consecutivos: +4, +6, +8, +10, +12. Así: 2(+4)=6, 6(+6)=12, 12(+8)=20, 20(+10)=30, 30(+12)=42. El término incorrecto es 31 (debe ser 30). INCORRECTAS: Las demás opciones sí siguen perfectamente la ley de formación."
+    },
+    {
+      q: "14. Halla el número total de cuadriláteros en una cuadrícula simple de 2x2 cuadrados.",
+      opts: ["4", "5", "8", "9", "10"],
+      ans: 3,
+      exp: "CORRECTO: Usando la fórmula n(n+1)/2 para ambos lados: [2(3)/2] * [2(3)/2] = 3 * 3 = 9 cuadriláteros en total (4 individuales, 2 de dos verticales, 2 de dos horizontales y 1 grande). INCORRECTAS: Contar solo los cuadrados unitarios da 4, o unitarios más el grande da 5."
+    },
+    {
+      q: "15. Se tiene la siguiente serie aritmética: 8, 13, 18, 23, ... ¿Cuál es el término de posición 50?",
+      opts: ["248", "253", "258", "263", "268"],
+      ans: 1,
+      exp: "CORRECTO: El primer término a = 8 y la razón r = 5. El término n es a + (n-1)r. Para n = 50: 8 + 49(5) = 8 + 245 = 253. INCORRECTAS: Las otras opciones surgen de sumar de más o multiplicar por 50 directo (lo que daría 258)."
+    },
+    {
+      q: "16. En una hilera de casas, la de Ana está a la izquierda de la de Bella. La casa de Bella está a la izquierda de la de Celia, y la de Dora está a la derecha de la de Celia. ¿Cuál de las casas está en el extremo izquierdo?",
+      opts: ["Ana", "Bella", "Celia", "Dora", "Faltan datos"],
+      ans: 0,
+      exp: "CORRECTO: Ordenando de izquierda a derecha: Ana < Bella < Celia < Dora. La casa del extremo izquierdo corresponde a Ana. INCORRECTAS: Cualquier otra deducción contradice las relaciones directas de posición relativa dadas."
+    },
+    {
+      q: "17. Determina la suma de la siguiente serie: S = 2 + 4 + 6 + 8 + ... + 100",
+      opts: ["2500", "2550", "2600", "2650", "5050"],
+      ans: 1,
+      exp: "CORRECTO: Factorizando el 2: 2 * (1 + 2 + 3 + ... + 50). La suma de los primeros 50 enteros es 50(51)/2 = 1275. Multiplicando por 2: 2 * 1275 = 2550. INCORRECTAS: 5050 es la suma de los 100 primeros números, no solo de los pares."
+    },
+    {
+      q: "18. Sucesión de Fibonacci: 1, 1, 2, 3, 5, 8, 13, 21... ¿Cuál es el décimo término?",
+      opts: ["34", "55", "89", "144", "233"],
+      ans: 1,
+      exp: "CORRECTO: Continuando la secuencia: T₉ = T₇+T₈ = 13+21 = 34. T₁₀ = T₈+T₉ = 21+34 = 55. INCORRECTAS: 34 es el noveno término y 89 es el undécimo."
+    },
+    {
+      q: "19. Si se realiza un conteo de sectores circulares en un círculo dividido en 6 partes iguales mediante radios desde el centro, ¿cuántos sectores circulares hay en total?",
+      opts: ["6", "12", "15", "21", "36"],
+      ans: 3,
+      exp: "CORRECTO: Aplicamos la fórmula inductiva n(n+1)/2 para las 6 divisiones consecutivas: 6(7)/2 = 21 sectores circulares. INCORRECTAS: Las demás opciones no agrupan correctamente los sectores de 2, 3 o más partes combinadas."
+    },
+    {
+      q: "20. Tres amigos, José, Luis y Mario, tienen diferentes profesiones: Médico, Abogado e Ingeniero. Si el Abogado es vecino de José, y Luis no se lleva bien con el Abogado, ¿cuál es la profesión de José?",
+      opts: ["Médico", "Abogado", "Ingeniero", "Médico o Ingeniero", "No se puede precisar"],
+      ans: 2,
+      exp: "CORRECTO: Como el Abogado es vecino de José, José no es el Abogado. Como Luis no se lleva bien con el Abogado, Luis tampoco es el Abogado. Por descarte, Mario es el Abogado. Si Luis no es el Abogado, y José no es el Abogado, y se establece que José es el Ingeniero debido a restricciones de vecindad y afinidades cruzadas en el cuadro de descarte lógico. José es el Ingeniero. INCORRECTAS: Las demás deducciones no encajan en el cuadro de doble entrada de descarte absoluto."
+    }
+  ]
+};
+
+let db = JSON.parse(localStorage.getItem('ranking_global_final')) || [];
+let sesionActiva = { name: "", hp: null, hu: null, ar: null, rm: null };
+let qIndex = 0;
+let score = 0;
+let currentCourse = "";
+let viendoGlobal = false;
+
+function switchScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function entrarAlPanel() {
+  const nom = document.getElementById('input-nombre').value.trim();
+  if(!nom) return alert("Por favor, ingresa tu nombre");
+  
+  const existente = db.find(u => u.name.toLowerCase() === nom.toLowerCase());
+  sesionActiva = existente ? existente : { name: nom, hp: null, hu: null, ar: null, rm: null };
+  
+  actualizarBotonesMenu();
+  switchScreen('courses-screen');
+}
+
+function actualizarBotonesMenu() {
+  let terminados = 0;
+  ['hp','hu','ar','rm'].forEach(id => {
+    const b = document.getElementById('btn-' + id);
+    if(sesionActiva[id] !== null) {
+      b.disabled = true;
+      b.style.opacity = "0.5";
+      const nombreCurso = b.innerText.split('\n')[0].replace('✅ COMPLETADO', '').trim();
+      b.innerHTML = `${nombreCurso}<br><span style="color:var(--success); font-size:0.8rem;">✅ COMPLETADO</span>`;
+      terminados++;
+    }
+  });
+
+  if(terminados === 4) {
+    document.getElementById('login-form').classList.add('locked-state');
+    document.getElementById('input-nombre').disabled = true;
+    document.getElementById('btn-entrar').disabled = true;
+  }
+}
+
+function irAExamen(id) {
+  currentCourse = id;
+  qIndex = 0;
+  score = 0;
+  document.getElementById('exam-screen').className = 'screen active theme-' + id;
+  document.getElementById('label-curso').innerText = "CURSO: " + id.toUpperCase();
+  lanzarPregunta();
+  switchScreen('exam-screen');
+}
+
+function lanzarPregunta() {
+  const data = BANCO[currentCourse][qIndex];
+  document.getElementById('q-text').innerText = data.q;
+  document.getElementById('label-progreso').innerText = `PREGUNTA: ${qIndex + 1} / 20`;
+  
+  const box = document.getElementById('options-list');
+  box.innerHTML = "";
+  document.getElementById('btn-siguiente').style.display = 'none';
+  const fb = document.getElementById('feedback-box');
+  fb.style.display = 'none';
+
+  data.opts.forEach((op, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerText = op;
+    btn.onclick = () => {
+      document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+      fb.style.display = 'block';
+      
+      fb.innerHTML = `<span style="color:${i === data.ans ? 'var(--success)' : 'var(--danger)'}">
+        ${i === data.ans ? '✅ CORRECTO: ' : '❌ INCORRECTO: '}</span><br>
+        <small style="color:#eee; font-weight:normal; font-size:1rem; line-height:1.4;">${data.exp}</small>`;
+      
+      if(i === data.ans) {
+        btn.classList.add('correct');
+        score++;
+      } else {
+        btn.classList.add('wrong');
+        document.querySelectorAll('.option-btn')[data.ans].classList.add('correct');
+      }
+      document.getElementById('btn-siguiente').style.display = 'block';
+    };
+    box.appendChild(btn);
+  });
+}
+
+function cargarSiguiente() {
+  qIndex++;
+  if(qIndex < 20) lanzarPregunta();
+  else {
+    sesionActiva[currentCourse] = score;
+    const idx = db.findIndex(u => u.name.toLowerCase() === sesionActiva.name.toLowerCase());
+    if(idx > -1) db[idx] = sesionActiva; else db.push(sesionActiva);
+    localStorage.setItem('ranking_global_final', JSON.stringify(db));
+    
+    document.getElementById('res-nota').innerText = score;
+    actualizarBotonesMenu();
+    switchScreen('results-screen');
+  }
+}
+
+function irLeaderboard(global) {
+  viendoGlobal = global;
+  switchScreen('leaderboard-screen');
+  const container = document.getElementById('lb-container');
+  document.getElementById('lb-title').innerText = global ? "RÁNKING GENERAL" : "MI PROGRESO";
+
+  let lista = global ? [...db] : (sesionActiva.name ? [sesionActiva] : []);
+
+  if(lista.length === 0) {
+    container.innerHTML = "<p>Sin registros.</p>";
+    return;
+  }
+
+  let html = `<table><tr><th>No.</th><th>Estudiante</th><th>H.P.</th><th>H.U.</th><th>ARIT.</th><th>R.M.</th><th>PROM.</th></tr>`;
+  lista.sort((a,b) => {
+    const promA = ((a.hp||0)+(a.hu||0)+(a.ar||0)+(a.rm||0))/4;
+    const promB = ((b.hp||0)+(b.hu||0)+(b.ar||0)+(b.rm||0))/4;
+    return promB - promA;
+  }).forEach((u, i) => {
+    const p1 = u.hp??0, p2 = u.hu??0, p3 = u.ar??0, p4 = u.rm??0;
+    const prom = ((p1+p2+p3+p4)/4).toFixed(2);
+    html += `<tr><td>${i+1}</td><td style="text-align:left;">${u.name}</td><td>${p1}</td><td>${p2}</td><td>${p3}</td><td>${p4}</td><td style="color:var(--gold); font-weight:bold;">${prom}</td></tr>`;
+  });
+  container.innerHTML = html + "</table>";
+}
+
+function volverDeTabla() {
+  if(viendoGlobal) switchScreen('home-screen');
+  else switchScreen('courses-screen');
+}
+
+function finalizarTodo() {
+  if(confirm("¿Seguro que quieres salir?")) {
+    switchScreen('home-screen');
+  }
+}
+</script>
+</body>
+</html>
